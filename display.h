@@ -47,6 +47,11 @@ void naytaTestipisteValikko(int sensori);  // alanäyttö: testipisteet 1-5 + 0=
 void naytaLahetetaan();
 void naytaLahetetty();
 void naytaLahetysEpaonnistui();       // 0=Yritä uudelleen
+void naytaYhdistetaan();              // verkkoyhteyttä avataan
+
+// Laitteen oma vika (esim. E204 palvelin hylkäsi tuloksen): koodi ja
+// "Katso käyttöohje". Yhteinen kaikille laitteen vikakoodeille.
+void naytaLaitevika(uint16_t koodi);
 
 // Analoginen tietokantamittaus (alanäyttö)
 void naytaRyhmatunnusPuuttuu();
@@ -55,6 +60,7 @@ void naytaTietokantaTulos(uint8_t hyvaksytyt, uint8_t kaikki, int8_t virhePiste)
 
 // ===== DIGITAALINEN MITTAUS (alanäyttö) =====
 void naytaDigitaaliMittaus();   // "Mittaus..." mittauksen ajaksi
+void naytaDigitaaliOdotus(uint8_t sekunnit);   // lähtölaskennan rivi "Odota 3s"
 
 // Tuuli ja sade: keskimääräinen leveys, hyväksytyt/kaikki, keskimääräinen HIGH-jännite
 void naytaDigitaaliPulssiTulos(bool ok, uint32_t keskiLeveysUs, bool onPulsseja,

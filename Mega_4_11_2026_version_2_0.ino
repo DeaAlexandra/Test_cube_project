@@ -6,6 +6,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "adc.h"
+#include "verkko.h"
 
 // ===== SETUP =====
 void setup() {
@@ -18,6 +19,7 @@ void setup() {
   analogSetup();   // MBED käynnistys + DAC nollaus (2 s viive, käynnistysnäkymä näkyy)
   digitalSetup();  // Rain interrupt
   ledSetup();
+  verkkoSetup();   // Ethernet + DHCP (enintään 15 s, käynnistysnäkymä näkyy; kaapeli irti -> ei odotusta)
 
   naytaPaavalikko();   // valmis: käynnistysnäkymä vaihtuu päävalikkoon
 
@@ -33,6 +35,8 @@ void loop() {
   // taustalla (digital.cpp). Tämä vain seuraa aikaa ja näyttää tuloksen
   // 4 s kohdalla. Ei odota missään, joten näppäimistö reagoi aina.
   digitalKasittele();
+
+  verkkoKasittele();    // DHCP-osoitteen ylläpito ja MQTT-yhteys, ei odota
 
   uiKasitteleNappi();   // Näppäimistö + valikkologiikka
 }

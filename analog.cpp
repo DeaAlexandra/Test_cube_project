@@ -145,7 +145,7 @@ static PisteTila mittaaPiste(int sensori, int pisteIndeksi, bool keskeytettava,
   t.vika = tarkistaAdcVika(adcArvo);
   if (t.vika != VIKA_EI_VIKAA) return PISTE_VIKA;
 
-  t.mitattuMV = (int)(adcArvo * (5000.0 / 1023.0));
+  t.mitattuMV = (int)(adcArvo * (4860.0 / 1023.0));
   t.ok        = abs(t.mitattuMV - t.odotettuMV) <= p.toleranssi;
 
   Serial.print(TXT("Mitattu: ", "Measured: "));
@@ -240,7 +240,7 @@ static void suoritaTietokantamittaus(int sensori) {
   }
 
   dacNollaa();
-  db_odottaa = DB_ANALOG;            // odottaa lähetystä (vain hyväksytty lähetetään)
+  tietokantaUusiTulos(DB_ANALOG);    // odottaa lähetystä (vain hyväksytty lähetetään)
   bool kaikkiOk = (db.hyvaksytyt == ANALOG_DB_PISTEET);
 
   Serial.print(TXT("Pisteet: ", "Points: "));
@@ -291,7 +291,7 @@ void analogKasitteleValinta(char nappi) {
 
   if (syotto_tila == ODOTTAA_TESTIPISTETTA) {
     if (nappi >= '1' && nappi <= '5') suoritaTesti(valittu_sensori, nappi - '1');
-    else if (nappi == '0')            suoritaTietokantamittaus(valittu_sensori);
+    else if (nappi == '0' && ryhmaTunnusAsetettu()) suoritaTietokantamittaus(valittu_sensori);  // 0 näkyy vain tunnuksen kanssa
   }
 }
 

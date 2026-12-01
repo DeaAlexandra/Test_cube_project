@@ -9,6 +9,20 @@ DbTyyppi              db_odottaa = DB_EI;
 AnalogTietokantaTulos analogDbTulos;
 DigiTietokantaTulos   digiDbTulos;
 
+static uint32_t lahetysNro;
+
+// Numero muodostetaan micros()-ajasta hetkellä, jolloin mittaus valmistuu.
+// Napinpainallusten ajoitus tekee siitä käytännössä satunnaisen, ja
+// vastaanotin vertaa numeroita vain saman ryhmän tuloksiin.
+void tietokantaUusiTulos(DbTyyppi tyyppi) {
+  db_odottaa = tyyppi;
+  lahetysNro = micros() ^ ((uint32_t)millis() << 12);
+}
+
+uint32_t tietokantaLahetysNro() {
+  return lahetysNro;
+}
+
 void tietokantaTyhjenna() {
   db_odottaa = DB_EI;
   memset(&analogDbTulos, 0, sizeof(analogDbTulos));
@@ -28,7 +42,7 @@ bool tietokantaVoiLahettaa() {
 // merkitsee vastaanottoajan. Esimerkit:
 //
 // {"laite":"TESTCUBE","versio":"2.0","ryhma":"26A1234","tyyppi":"analog",
-//  "mittaus":"lampotila","ok":true,
+//  "mittaus":"lampotila","ok":true,"nro":3141592653,
 //  "pisteet":[{"uin":500,"odotettu":1500,"mitattu":1510,"ok":true},...]}
 //
 // {"laite":"TESTCUBE","versio":"2.0","ryhma":"26A1234","tyyppi":"digital",
@@ -50,6 +64,7 @@ static void jsonAlku(Print& out, const __FlashStringHelper* tyyppi,
   out.print(F("\",\"tyyppi\":\""));   out.print(tyyppi);
   out.print(F("\",\"mittaus\":\""));  out.print(mittaus);
   out.print(F("\",\"ok\":"));         jsonBool(out, ok);
+  out.print(F(",\"nro\":"));          out.print(lahetysNro);
 }
 
 static const __FlashStringHelper* analogNimi(int8_t sensori) {
@@ -114,12 +129,23 @@ void tietokantaLaheta() {
   if (!tietokantaVoiLahettaa()) return;   // ei lähetettävää: nappi ohitetaan
 
   naytaLahetetaan();
-  if (verkkoLahetaTulos()) {
-    Serial.println(TXT("Lahetetty", "Sent"));
-    tietokantaTyhjenna();                 // ei lähetetä toista kertaa
-    naytaLahetetty();
-  } else {
-    Serial.println(TXT("Lahetys epaonnistui", "Sending failed"));
-    naytaLahetysEpaonnistui();            // tulos jää: 0=Yritä uudelleen
+  switch (verkkoLahetaTulos()) {
+    case LAHETYS_OK:
+      Serial.println(TXT("Lahetetty", "Sent"));
+      tietokantaTyhjenna();               // ei lähetetä toista kertaa
+      naytaLahetetty();
+      break;
+
+    case LAHETYS_HYLATTY:                 // laitteen tai palvelimen vika, ei ryhmän
+      Serial.println(TXT("Palvelin hylkasi tuloksen (E204)",
+                         "Server rejected the result (E204)"));
+      tietokantaTyhjenna();               // uusi yritys ei auta
+      naytaLaitevika(204);                // myöhemmin myös vikalokiin
+      break;
+
+    case LAHETYS_EPAONNISTUI:
+      Serial.println(TXT("Lahetys epaonnistui", "Sending failed"));
+      naytaLahetysEpaonnistui();          // tulos jää: 0=Yritä uudelleen
+      break;
   }
 }

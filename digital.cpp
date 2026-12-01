@@ -283,6 +283,7 @@ static int8_t        mitattavaKanava   = -1;
 static uint8_t       osaIndeksi        = 0;
 static uint8_t       osaMaara          = 0;
 static unsigned long mittausAlkuMs     = 0;
+static uint8_t       naytettySekunti   = 0;   // lähtölaskennan arvo näytöllä
 static unsigned long generaattoriLoppuMs = 0;
 static bool          loppuHavaittu     = false;
 static bool          vikaTarkistettu   = false;
@@ -376,7 +377,7 @@ static void naytaTulos() {
       d.leveys_us  = keskiLeveys;
       d.hyvaksytyt = t.hyvaksytyt;
       d.kaikki     = jakaja;
-      db_odottaa   = DB_DIGI;
+      tietokantaUusiTulos(DB_DIGI);
     }
 
     naytaDigitaaliPulssiTulos(ok, keskiLeveys, t.vastaanotetut > 0,
@@ -417,7 +418,7 @@ static void naytaTulos() {
         d.taajuus_hz[i] = tulokset[i].vastaanotetut;   // 1 s jakso -> Hz
         d.taajuusOk[i]  = taajuusOk[i];
       }
-      db_odottaa = DB_DIGI;
+      tietokantaUusiTulos(DB_DIGI);
     }
 
     naytaDigitaaliKosteusTulos(ok, taajuusOk, pulssitYht > 0, keskiMv);
@@ -494,7 +495,8 @@ void digitalAloitaMittaus(int kanava) {
   vikaTarkistettu = false;
 
   ledSammuta();
-  naytaDigitaaliMittaus();
+  naytaDigitaaliMittaus();       // näyttää "Odota 4s"
+  naytettySekunti = 4;
   Serial.println(txt("Mittaus alkaa...", "Measuring..."));
 
   mittausAlkuMs  = millis();
@@ -506,6 +508,18 @@ void digitalAloitaMittaus(int kanava) {
 void digitalKasittele() {
   if (digitaali_tila != DIG_MITTAA) return;
   unsigned long kulunut = millis() - mittausAlkuMs;
+
+  // Lähtölaskenta: 4 -> 3 -> 2 -> 1, tulos tulee 0 s kohdalla.
+  // Näyttö päivitetään vain, kun sekunti vaihtuu (I2C-kirjoitus on hidas).
+  // Vähintään 1 s: jos mittaus vielä viimeistelee, näytöllä ei ole "0s" ilman tulosta.
+  uint8_t jaljella = (kulunut >= KOKONAISAIKA_MS)
+                   ? 1
+                   : (uint8_t)((KOKONAISAIKA_MS - kulunut + 999) / 1000);
+  if (jaljella < 1) jaljella = 1;
+  if (jaljella != naytettySekunti) {
+    naytettySekunti = jaljella;
+    naytaDigitaaliOdotus(jaljella);
+  }
 
   if (!kaikkiValmis) {
     // 1) Vikatarkistus kerran: onko piiri vastannut ensimmäisen sekunnin aikana?

@@ -376,7 +376,9 @@ void naytaTestipisteValikko(int sensori) {
   testipiste(vasen, sizeof(vasen), 5, arvot[4]);
   riviR(lcd2, 2, vasen);
 
-  riviF(lcd2, 3, TXT("0=Tietokantamittaus", "0=Database test"));
+  // Tietokantamittaus vain, kun ryhmätunnus on asetettu (C-valikko)
+  if (ryhmaTunnusAsetettu()) riviF(lcd2, 3, TXT("0=Tietokantamittaus", "0=Database test"));
+  else                       riviF(lcd2, 3, F(""));
 }
 
 // ===== LÄHETYS (alanäyttö) =====
@@ -413,6 +415,30 @@ void naytaLahetysEpaonnistui() {
   riviF(lcd2, 1, F(""));
   riviF(lcd2, 2, TXT("0=Yrit" LCD_AE " uudelleen", "0=Try again"));
   riviF(lcd2, 3, TXT("*=Uusi     #=Valikko", "*=Retry       #=Menu"));
+}
+
+//   Yhdistetään...
+// (näkyy, kun verkkoyhteyttä avataan: enintään DHCP 15 s + MQTT 3 s)
+void naytaYhdistetaan() {
+  riviF(lcd2, 0, TXT("Yhdistet" LCD_AE LCD_AE "n...", "Connecting..."));
+  riviF(lcd2, 1, F(""));
+  riviF(lcd2, 2, F(""));
+  riviF(lcd2, 3, F(""));
+}
+
+//   !!! LAITEVIKA !!!
+//   E204
+//   Katso käyttöohje
+//              #=Valikko
+// Laitteen oma vika, ei opiskelijan piirin. Ohjeessa kerrotaan, mihin
+// vikakoodista ilmoitetaan. Ylänäyttö ei muutu.
+void naytaLaitevika(uint16_t koodi) {
+  char rivi[21];
+  riviF(lcd2, 0, TXT("!!! LAITEVIKA !!!", "!!! DEVICE FAULT !!!"));
+  snprintf_P(rivi, sizeof(rivi), PSTR("E%u"), koodi);
+  riviR(lcd2, 1, rivi);
+  riviF(lcd2, 2, TXT("Katso k" LCD_AE "ytt" LCD_OE "ohje", "See user manual"));
+  riviF(lcd2, 3, TXT("           #=Valikko", "              #=Menu"));
 }
 
 // ===== ANALOGINEN: TIETOKANTAMITTAUS (alanäyttö) =====
@@ -484,14 +510,21 @@ static void digitaaliOtsikko(bool ok, bool onPulsseja, uint16_t jannite_mV) {
 }
 
 //   Mittaus...
-//   Odota 4s
+//   Odota 4s                 (lähtölaskenta 4 -> 3 -> 2 -> 1, sitten tulos)
 //
 //   #=Keskeytä
 void naytaDigitaaliMittaus() {
   riviF(lcd2, 0, TXT("Mittaus...", "Measuring..."));
-  riviF(lcd2, 1, TXT("Odota 4s", "Wait 4s"));
+  naytaDigitaaliOdotus(4);
   riviF(lcd2, 2, F(""));
   riviF(lcd2, 3, TXT("#=Keskeyt" LCD_AE, "#=Abort"));
+}
+
+// Päivittää vain rivin 1, joten muu näkymä ei vilku.
+void naytaDigitaaliOdotus(uint8_t sekunnit) {
+  char rivi[21];
+  snprintf_P(rivi, sizeof(rivi), PSTR("%S%us"), TXT("Odota ", "Wait "), sekunnit);
+  riviR(lcd2, 1, rivi);
 }
 
 //   Hyväksytty!  U=4.91V

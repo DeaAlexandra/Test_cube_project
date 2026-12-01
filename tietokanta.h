@@ -41,6 +41,13 @@ struct DigiTietokantaTulos {
 };
 extern DigiTietokantaTulos digiDbTulos;
 
+// Uusi tulos odottaa lähetystä: korvaa suoran sijoituksen db_odottaa = DB_...
+// Antaa tulokselle uuden lähetysnumeron (nro), joka pysyy samana
+// uusintayrityksissä. Vastaanotin tunnistaa sen avulla tuplan
+// (sama ryhmä + nro) eikä tallenna tulosta kahdesti.
+void     tietokantaUusiTulos(DbTyyppi tyyppi);
+uint32_t tietokantaLahetysNro();
+
 void tietokantaTyhjenna();      // poistaa odottavan tuloksen
 bool tietokantaVoiLahettaa();   // odottaako HYVÄKSYTTY tulos (näytetään 0=Lähetä)
 
@@ -48,7 +55,8 @@ bool tietokantaVoiLahettaa();   // odottaako HYVÄKSYTTY tulos (näytetään 0=L
 // (Serial nyt, myöhemmin MQTT-asiakas). Ks. muoto tietokanta.cpp.
 void tietokantaKirjoitaJson(Print& out);
 
-// 0=Lähetä: Lähetetään... -> Lähetetty! / Lähetys epäonnistui.
-// Onnistuneen lähetyksen jälkeen tulos poistetaan, jotta sitä ei lähetetä
-// kahdesti. Epäonnistunut tulos jää odottamaan (0=Yritä uudelleen).
+// 0=Lähetä: Lähetetään... -> odotetaan palvelimen kuittausta:
+//   tallennettu      -> Lähetetty!, tulos poistetaan
+//   palvelin hylkäsi -> LAITEVIKA E204 / Katso käyttöohje, tulos poistetaan
+//   ei kuittausta    -> Lähetys epäonnistui, tulos jää (0=Yritä uudelleen)
 void tietokantaLaheta();
